@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Parametric CAD — Scandinavian Oak Dining Chair</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #081226;
+      color: #e2e8f0;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      user-select: none;
+    }
+    .font-mono-cad {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom scrollbar for sidebar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060e1f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e3a6e;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2f5aa8;
+    }
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #13274d;
+      height: 4px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #081226;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #7dd3fc;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden bg-[#081226]">
+
+  <!-- Top CAD Application Header / Toolbar -->
+  <header class="h-14 bg-[#060d1d] border-b border-[#193260] px-3 sm:px-5 flex items-center justify-between z-20 shrink-0">
+    <div class="flex items-center gap-3">
+      <button id="toggleSidebarBtn" title="Toggle Parametric Inspector" class="p-2 rounded-lg bg-[#0e1f40] hover:bg-[#162f60] border border-[#234582] text-sky-300 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+      </button>
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500/20 to-amber-500/20 border border-sky-400/40 flex items-center justify-center">
+          <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 3v18M18 3v18M6 8h12M6 14h12" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white">SCANDI-OAK CHAIR <span class="text-sky-400 font-mono-cad text-xs">CAD-2D v2</span></h1>
+            <span class="hidden md:inline-block text-[10px] font-mono-cad px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30">ISO ORTHOGRAPHIC 1:1 MM</span>
+          </div>
+          <p id="headerDimSummary" class="text-[11px] font-mono-cad text-slate-400">W450 × D466 × H800 mm | SH 450 mm</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Render Mode Segmented Switcher -->
+    <div class="hidden lg:flex items-center bg-[#0b1936] p-1 rounded-xl border border-[#1d396d]">
+      <button data-mode="hybrid" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition bg-sky-500/20 text-sky-300 border border-sky-400/40 shadow-sm">
+        Shaded + CAD
+      </button>
+      <button data-mode="wireframe" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-white border border-transparent">
+        Pure Wireframe
+      </button>
+      <button data-mode="render" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-white border border-transparent">
+        Photo Render
+      </button>
+    </div>
+
+    <!-- Right Action Buttons -->
+    <div class="flex items-center gap-2">
+      <button id="fitScreenBtn" title="Fit Drawing to Viewport (F)" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#0e1f40] hover:bg-[#162f60] border border-[#234582] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+        </svg>
+        <span class="hidden sm:inline">Fit View</span>
+      </button>
+
+      <button id="exportDxfBtn" class="px-3 sm:px-4 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-sky-950/60 border border-sky-300/30 transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+        </svg>
+        <span>Export DXF <span class="hidden sm:inline font-mono-cad opacity-90">(1:1 mm)</span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- Left Parametric Controls Sidebar -->
+    <aside id="sidebar" class="w-80 sm:w-[340px] bg-[#060f22]/95 backdrop-blur-md border-r border-[#193260] flex flex-col z-10 transition-all duration-200 shrink-0">
+      
+      <!-- Mobile Render Mode Switcher -->
+      <div class="lg:hidden p-3 border-b border-[#193260] grid grid-cols-3 gap-1 bg-[#08142c]">
+        <button data-mode="hybrid" class="mode-btn py-1.5 rounded-lg text-[11px] font-medium bg-sky-500/20 text-sky-300 border border-sky-400/40">Shaded+CAD</button>
+        <button data-mode="wireframe" class="mode-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 border border-transparent">Wireframe</button>
+        <button data-mode="render" class="mode-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 border border-transparent">Oak Render</button>
+      </div>
+
+      <!-- Sidebar Scroll Area -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+        <!-- Reference Photo Spec Card -->
+        <div class="rounded-xl bg-[#0b1834] border border-[#1d396d] p-3 flex items-center gap-3">
+          <!-- Mini SVG Illustration dynamically synced with selected Wood & Cushion colors -->
+          <div class="w-16 h-16 rounded-lg bg-[#f3f2ef] flex items-center justify-center shrink-0 shadow-inner border border-slate-300/40">
+            <svg viewBox="0 0 80 90" class="w-14 h-14">
+              <!-- Back legs -->
+              <line id="svgBackLegL" x1="27" y1="22" x2="25" y2="75" stroke="#b98e58" stroke-width="3.2" stroke-linecap="round"/>
+              <line id="svgBackLegR" x1="53" y1="22" x2="57" y2="78" stroke="#a67c46" stroke-width="3.5" stroke-linecap="round"/>
+              <!-- Curved wood backrest -->
+              <path id="svgBackrest" d="M 21 15 Q 40 12 58 15 Q 60 22 55 25 Q 40 28 23 24 Q 19 20 21 15 Z" fill="#cfa46e" stroke="#9d733e" stroke-width="1"/>
+              <!-- Apron -->
+              <path id="svgApron" d="M 22 48 L 44 50 L 54 47" fill="none" stroke="#b3864e" stroke-width="3.5" stroke-linecap="round"/>
+              <!-- Soft fabric seat cushion -->
+              <path id="svgCushion" d="M 19 45 Q 37 42 53 45 Q 55 48 45 49 Q 27 49 19 46 Z" fill="#92867c" stroke="#6f655d" stroke-width="1"/>
+              <!-- Front legs -->
+              <line id="svgFrontLegL" x1="22" y1="48" x2="19" y2="80" stroke="#c3965e" stroke-width="3.6" stroke-linecap="round"/>
+              <line id="svgFrontLegR" x1="44" y1="50" x2="44" y2="84" stroke="#b88a52" stroke-width="3.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[10px] font-mono-cad uppercase tracking-wider text-sky-400">Reference Spec</div>
+            <div class="text-xs font-semibold text-white truncate">Nordic Curved Chair</div>
+            <div id="specCardDesc" class="text-[11px] text-slate-400 mt-0.5 leading-tight">Light Brown Oak frame, tapered legs, matte Grey fabric seat.</div>
+          </div>
+        </div>
+
+        <!-- Material & Color Finish Selectors (v2) -->
+        <div class="rounded-xl bg-[#0b1834] border border-[#1d396d] p-3 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              Material Finishes
+            </h2>
+            <span class="text-[10px] font-mono-cad text-slate-400">2D SHADER</span>
+          </div>
+
+          <!-- 1. Wood Part Color Selector -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] mb-1.5">
+              <span class="text-slate-300 font-medium">Wood Frame & Backrest</span>
+              <span id="woodColorLabel" class="font-mono-cad text-amber-300 text-[10px]">Light Brown</span>
+            </div>
+            <div id="woodSwatchContainer" class="grid grid-cols-4 gap-1.5">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- 2. Soft Fabric Cushion & Pad Color Selector -->
+          <div class="pt-1 border-t border-[#18305e]">
+            <div class="flex items-center justify-between text-[11px] mb-1.5">
+              <span class="text-slate-300 font-medium">Soft Fabric Cushion & Pad</span>
+              <span id="cushionColorLabel" class="font-mono-cad text-sky-300 text-[10px]">Grey</span>
+            </div>
+            <div id="cushionSwatchContainer" class="grid grid-cols-4 gap-1.5">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Envelope Dimensions -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+              Parametric Dimensions
+            </h2>
+            <button id="resetBtn" class="text-[11px] font-mono-cad text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer">
+              Reset Default
+            </button>
+          </div>
+
+          <div id="paramControlsContainer" class="space-y-2.5">
+            <!-- Dynamically populated parameter cards -->
+          </div>
+        </div>
+
+        <!-- CAD Layers Visibility Panel -->
+        <div class="pt-2 border-t border-[#193260]">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-sky-300 mb-2.5 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            CAD Layers & Display
+          </h2>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[#0b1834] border border-[#1a3466] cursor-pointer hover:border-sky-500/40">
+              <input type="checkbox" id="layerDimensions" checked class="accent-sky-400 rounded" />
+              <span class="text-slate-200">Dimensions</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[#0b1834] border border-[#1a3466] cursor-pointer hover:border-sky-500/40">
+              <input type="checkbox" id="layerCenterlines" checked class="accent-rose-400 rounded" />
+              <span class="text-slate-200">Centerlines</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[#0b1834] border border-[#1a3466] cursor-pointer hover:border-sky-500/40">
+              <input type="checkbox" id="layerWoodGrain" checked class="accent-amber-400 rounded" />
+              <span class="text-slate-200">Wood Grain</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[#0b1834] border border-[#1a3466] cursor-pointer hover:border-sky-500/40">
+              <input type="checkbox" id="layerGrid" checked class="accent-sky-400 rounded" />
+              <span class="text-slate-200">CAD Grid</span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sidebar Footer: Live Mass & Material Estimate -->
+      <div class="p-3 bg-[#050b19] border-t border-[#193260] text-[11px] font-mono-cad text-slate-400 flex items-center justify-between gap-2">
+        <span id="footerMaterialSummary" class="truncate">LIGHT BROWN + GREY</span>
+        <span id="estWeightDisplay" class="text-sky-300 shrink-0">~5.4 kg</span>
+      </div>
+    </aside>
+
+    <!-- Main Interactive 2D CAD Viewport -->
+    <main class="flex-1 relative bg-[#081226] overflow-hidden">
+      <canvas id="cadCanvas"></canvas>
+
+      <!-- Top-Right Floating CAD Viewport HUD -->
+      <div class="absolute top-3 right-3 flex flex-col gap-1.5 z-10">
+        <button id="zoomInBtn" title="Zoom In (+)" class="w-9 h-9 rounded-lg bg-[#0b1834]/90 hover:bg-[#142a57] border border-[#234582] text-slate-200 flex items-center justify-center shadow-lg backdrop-blur-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button id="zoomOutBtn" title="Zoom Out (-)" class="w-9 h-9 rounded-lg bg-[#0b1834]/90 hover:bg-[#142a57] border border-[#234582] text-slate-200 flex items-center justify-center shadow-lg backdrop-blur-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 12h14"/></svg>
+        </button>
+        <button id="resetViewBtn" title="Reset Zoom & Pan" class="w-9 h-9 rounded-lg bg-[#0b1834]/90 hover:bg-[#142a57] border border-[#234582] text-sky-400 flex items-center justify-center shadow-lg backdrop-blur-sm transition font-mono-cad text-[10px] font-bold">
+          1:1
+        </button>
+      </div>
+
+      <!-- Bottom-Left Live Cursor Coordinate Readout -->
+      <div class="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg bg-[#060f22]/90 border border-[#1d396d] backdrop-blur-sm text-[11px] font-mono-cad text-slate-300 flex items-center gap-4 pointer-events-none">
+        <div><span class="text-slate-500">X:</span> <span id="cursorX" class="text-sky-300">0.0</span> mm</div>
+        <div><span class="text-slate-500">Y:</span> <span id="cursorY" class="text-sky-300">0.0</span> mm</div>
+        <div class="hidden sm:block text-slate-500">|</div>
+        <div class="hidden sm:block"><span class="text-slate-500">ZOOM:</span> <span id="zoomLevelDisplay" class="text-amber-300">100%</span></div>
+        <div class="hidden md:block text-slate-400 text-[10px]">Drag to Pan • Scroll to Zoom • Click any dimension label to edit</div>
+      </div>
+
+      <!-- Inline Quick Dimension Edit Popover (Appears when clicking a dimension directly on canvas) -->
+      <div id="inlineDimEditor" class="hidden absolute z-30 bg-[#07132b] border-2 border-amber-400 rounded-xl p-3 shadow-2xl w-60">
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="inlineDimTitle" class="text-xs font-semibold text-amber-300">Edit Width (W)</span>
+          <button id="closeInlineEditor" class="text-slate-400 hover:text-white text-xs px-1">✕</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="inlineDimInput" type="number" class="w-full bg-[#0d2044] border border-sky-500/50 rounded-lg px-2.5 py-1.5 text-sm font-mono-cad text-white focus:outline-none focus:border-amber-400" />
+          <span id="inlineDimUnit" class="text-xs font-mono-cad text-slate-400">mm</span>
+        </div>
+        <div class="mt-2 flex justify-end gap-1.5">
+          <button id="applyInlineDim" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs">Apply</button>
+        </div>
+      </div>
+
+      <!-- Toast Notification Banner -->
+      <div id="toastBanner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-emerald-950/95 border border-emerald-400/60 text-emerald-200 text-xs font-medium shadow-2xl flex items-center gap-2">
+        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span id="toastText">DXF file exported successfully!</span>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * SCANDINAVIAN OAK DINING CHAIR — 2D PARAMETRIC CAD ENGINE & DXF EXPORTER
+     * ============================================================================
+     * Replicates exact visual & dimensional geometry from the reference photo:
+     *  - Overall Envelope: W450 x D466 x H800 mm (fully parametric)
+     *  - Curved solid oak oval backrest with horizontal wood grain
+     *  - Tapered cylindrical oak legs with subtle front-to-back splay
+     *  - Recessed solid oak seat apron rails with curved rear-leg joint cutout
+     *  - Padded curved-edge taupe/warm-grey upholstered seat cushion
+     */
+
+    // 1. DEFAULT PARAMETRIC SPECIFICATION (in millimeters & degrees)
+    const DEFAULT_PARAMS = {
+      W: 450,   // Overall Width (mm)
+      D: 466,   // Overall Depth (mm)
+      H: 800,   // Overall Height (mm)
+      SH: 450,  // Seat Height to top of cushion (mm)
+      BH: 185,  // Curved Backrest Height (mm)
+      CT: 42,   // Seat Cushion Thickness (mm)
+      AH: 55,   // Under-seat Oak Apron Rail Height (mm)
+      LD1: 34,  // Leg Top Diameter (mm)
+      LD2: 22,  // Leg Bottom Taper Diameter (mm)
+      RA: 11    // Backrest & Rear Post Rake Angle (degrees)
+    };
+
+    // Parameter metadata for UI generation & interactive dimension mapping
+    const PARAM_DEFS = [
+      { key: 'W',   label: 'Overall Width',       code: 'W',   min: 360, max: 620, step: 1, unit: 'mm', group: 'Envelope' },
+      { key: 'D',   label: 'Overall Depth',       code: 'D',   min: 380, max: 620, step: 1, unit: 'mm', group: 'Envelope' },
+      { key: 'H',   label: 'Overall Height',      code: 'H',   min: 680, max: 980, step: 1, unit: 'mm', group: 'Envelope' },
+      { key: 'SH',  label: 'Seat Height',         code: 'SH',  min: 380, max: 540, step: 1, unit: 'mm', group: 'Ergonomics' },
+      { key: 'BH',  label: 'Backrest Height',     code: 'BH',  min: 110, max: 260, step: 1, unit: 'mm', group: 'Backrest' },
+      { key: 'RA',  label: 'Backrest Rake Angle', code: 'RA',  min: 4,   max: 20,  step: 0.5, unit: '°', group: 'Backrest' },
+      { key: 'CT',  label: 'Cushion Thickness',   code: 'CT',  min: 20,  max: 80,  step: 1, unit: 'mm', group: 'Seat' },
+      { key: 'AH',  label: 'Apron Rail Height',   code: 'AH',  min: 35,  max: 90,  step: 1, unit: 'mm', group: 'Structure' },
+      { key: 'LD1', label: 'Leg Top Diameter',    code: 'ØD1', min: 24,  max: 50,  step: 1, unit: 'mm', group: 'Legs' },
+      { key: 'LD2', label: 'Leg Bottom Taper',    code: 'ØD2', min: 14,  max: 40,  step: 1, unit: 'mm', group: 'Legs' }
+    ];
+
+    // Material Color Palettes (v2)
+    const WOOD_PALETTES = {
+      'light-brown': {
+        id: 'light-brown',
+        name: 'Light Brown',
+        shortName: 'LIGHT BROWN',
+        light: '#d7b07a',
+        mid: '#c6985e',
+        dark: '#a97b43',
+        rearLeg: '#9e723d',
+        renderStroke: '#66441d',
+        grainStroke: 'rgba(92, 58, 22, 0.22)',
+        swatchBg: '#c6985e'
+      },
+      'white': {
+        id: 'white',
+        name: 'White',
+        shortName: 'WHITE WOOD',
+        light: '#ffffff',
+        mid: '#f4f3ef',
+        dark: '#d6d3cb',
+        rearLeg: '#cbc7be',
+        renderStroke: '#8f8c84',
+        grainStroke: 'rgba(130, 126, 118, 0.22)',
+        swatchBg: '#f4f3ef'
+      },
+      'pink': {
+        id: 'pink',
+        name: 'Pink',
+        shortName: 'PINK WOOD',
+        light: '#f4cfd2',
+        mid: '#e8b4b8',
+        dark: '#c98f94',
+        rearLeg: '#bc8287',
+        renderStroke: '#7d4b50',
+        grainStroke: 'rgba(120, 68, 74, 0.22)',
+        swatchBg: '#e8b4b8'
+      },
+      'teal': {
+        id: 'teal',
+        name: 'Teal',
+        shortName: 'TEAL WOOD',
+        light: '#6ba6a7',
+        mid: '#4f8a8b',
+        dark: '#356667',
+        rearLeg: '#2e595a',
+        renderStroke: '#1e3e3f',
+        grainStroke: 'rgba(22, 52, 53, 0.26)',
+        swatchBg: '#4f8a8b'
+      }
+    };
+
+    const CUSHION_PALETTES = {
+      'white': {
+        id: 'white',
+        name: 'White',
+        shortName: 'WHITE',
+        light: '#ffffff',
+        mid: '#f5f5f2',
+        dark: '#dcdad3',
+        renderStroke: '#8f8d86',
+        swatchBg: '#f5f5f2'
+      },
+      'grey': {
+        id: 'grey',
+        name: 'Grey',
+        shortName: 'GREY',
+        light: '#aba096',
+        mid: '#91857b',
+        dark: '#756a61',
+        renderStroke: '#574e47',
+        swatchBg: '#91857b'
+      },
+      'pink': {
+        id: 'pink',
+        name: 'Pink',
+        shortName: 'PINK',
+        light: '#f2cad0',
+        mid: '#e5aeb5',
+        dark: '#c4878f',
+        renderStroke: '#7a4950',
+        swatchBg: '#e5aeb5'
+      },
+      'teal': {
+        id: 'teal',
+        name: 'Teal',
+        shortName: 'TEAL',
+        light: '#639fa3',
+        mid: '#478185',
+        dark: '#2f5e61',
+        renderStroke: '#1d3e40',
+        swatchBg: '#478185'
+      }
+    };
+
+    // Application State
+    const state = {
+      params: { ...DEFAULT_PARAMS },
+      woodColor: 'light-brown',
+      cushionColor: 'grey',
+      renderMode: 'hybrid', // 'hybrid' | 'wireframe' | 'render'
+      activeParamKey: null, // Highlighted dimension key on hover/edit
+      layers: {
+        dimensions: true,
+        centerlines: true,
+        woodGrain: true,
+        grid: true
+      },
+      camera: {
+        offsetX: 0,
+        offsetY: 0,
+        scale: 0.65
+      },
+      isDragging: false,
+      dragStart: { x: 0, y: 0 },
+      dimHitboxes: [] // Stores screen bounding boxes of dimension labels for direct canvas click-to-edit
+    };
+
+    // DOM Elements
+    const canvas = document.getElementById('cadCanvas');
+    const ctx = canvas.getContext('2d');
+    const sidebar = document.getElementById('sidebar');
+    const paramControlsContainer = document.getElementById('paramControlsContainer');
+    const headerDimSummary = document.getElementById('headerDimSummary');
+    const estWeightDisplay = document.getElementById('estWeightDisplay');
+    const cursorXEl = document.getElementById('cursorX');
+    const cursorYEl = document.getElementById('cursorY');
+    const zoomLevelDisplay = document.getElementById('zoomLevelDisplay');
+
+    // Inline Canvas Dimension Editor Elements
+    const inlineDimEditor = document.getElementById('inlineDimEditor');
+    const inlineDimTitle = document.getElementById('inlineDimTitle');
+    const inlineDimInput = document.getElementById('inlineDimInput');
+    const inlineDimUnit = document.getElementById('inlineDimUnit');
+    let inlineEditingKey = null;
+
+    // 2. INITIALIZE SIDEBAR MATERIAL COLOR SWATCHES & PARAMETRIC CONTROLS
+    function buildColorSelectors() {
+      const woodContainer = document.getElementById('woodSwatchContainer');
+      const cushionContainer = document.getElementById('cushionSwatchContainer');
+      woodContainer.innerHTML = '';
+      cushionContainer.innerHTML = '';
+
+      Object.values(WOOD_PALETTES).forEach(pal => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.woodId = pal.id;
+        btn.title = `Wood Color: ${pal.name}`;
+        btn.className = 'wood-swatch-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border transition cursor-pointer';
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-full border border-white/30 shadow-inner" style="background: linear-gradient(135deg, ${pal.light}, ${pal.mid}, ${pal.dark});"></span>
+          <span class="text-[10px] font-medium leading-none truncate w-full text-center">${pal.name.split(' ')[0]}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.woodColor = pal.id;
+          syncColorUI();
+          render();
+        });
+        woodContainer.appendChild(btn);
+      });
+
+      Object.values(CUSHION_PALETTES).forEach(pal => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.cushionId = pal.id;
+        btn.title = `Cushion & Pad Color: ${pal.name}`;
+        btn.className = 'cushion-swatch-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border transition cursor-pointer';
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-full border border-white/30 shadow-inner" style="background: linear-gradient(135deg, ${pal.light}, ${pal.mid}, ${pal.dark});"></span>
+          <span class="text-[10px] font-medium leading-none truncate w-full text-center">${pal.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.cushionColor = pal.id;
+          syncColorUI();
+          render();
+        });
+        cushionContainer.appendChild(btn);
+      });
+
+      syncColorUI();
+    }
+
+    function syncColorUI() {
+      const wPal = WOOD_PALETTES[state.woodColor] || WOOD_PALETTES['light-brown'];
+      const cPal = CUSHION_PALETTES[state.cushionColor] || CUSHION_PALETTES['grey'];
+
+      document.getElementById('woodColorLabel').textContent = wPal.name;
+      document.getElementById('cushionColorLabel').textContent = cPal.name;
+      document.getElementById('footerMaterialSummary').textContent = `${wPal.shortName} + ${cPal.shortName}`;
+      document.getElementById('specCardDesc').textContent = `${wPal.name} wood frame, tapered legs, soft ${cPal.name} fabric seat.`;
+
+      // Highlight selected wood swatch
+      document.querySelectorAll('.wood-swatch-btn').forEach(btn => {
+        if (btn.dataset.woodId === state.woodColor) {
+          btn.className = 'wood-swatch-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-amber-400 bg-amber-500/15 text-amber-200 shadow-sm cursor-pointer';
+        } else {
+          btn.className = 'wood-swatch-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-[#1a3466] bg-[#060f22] text-slate-400 hover:border-sky-500/50 hover:text-slate-200 cursor-pointer';
+        }
+      });
+
+      // Highlight selected cushion swatch
+      document.querySelectorAll('.cushion-swatch-btn').forEach(btn => {
+        if (btn.dataset.cushionId === state.cushionColor) {
+          btn.className = 'cushion-swatch-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-sky-400 bg-sky-500/15 text-sky-200 shadow-sm cursor-pointer';
+        } else {
+          btn.className = 'cushion-swatch-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-[#1a3466] bg-[#060f22] text-slate-400 hover:border-sky-500/50 hover:text-slate-200 cursor-pointer';
+        }
+      });
+
+      // Update mini SVG illustration in sidebar
+      const svgBackLegL = document.getElementById('svgBackLegL');
+      const svgBackLegR = document.getElementById('svgBackLegR');
+      const svgBackrest = document.getElementById('svgBackrest');
+      const svgApron = document.getElementById('svgApron');
+      const svgFrontLegL = document.getElementById('svgFrontLegL');
+      const svgFrontLegR = document.getElementById('svgFrontLegR');
+      const svgCushion = document.getElementById('svgCushion');
+
+      if (svgBackLegL) svgBackLegL.setAttribute('stroke', wPal.rearLeg);
+      if (svgBackLegR) svgBackLegR.setAttribute('stroke', wPal.dark);
+      if (svgBackrest) {
+        svgBackrest.setAttribute('fill', wPal.mid);
+        svgBackrest.setAttribute('stroke', wPal.renderStroke);
+      }
+      if (svgApron) svgApron.setAttribute('stroke', wPal.dark);
+      if (svgFrontLegL) svgFrontLegL.setAttribute('stroke', wPal.mid);
+      if (svgFrontLegR) svgFrontLegR.setAttribute('stroke', wPal.dark);
+      if (svgCushion) {
+        svgCushion.setAttribute('fill', cPal.mid);
+        svgCushion.setAttribute('stroke', cPal.renderStroke);
+      }
+    }
+
+    function buildParamControls() {
+      paramControlsContainer.innerHTML = '';
+      PARAM_DEFS.forEach(def => {
+        const val = state.params[def.key];
+        const card = document.createElement('div');
+        card.className = 'param-card p-2.5 rounded-xl bg-[#0b1834] border border-[#1b3668] hover:border-sky-500/50 transition-colors';
+        card.dataset.key = def.key;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono-cad text-[10px] font-semibold border border-sky-500/30">${def.code}</span>
+              <span class="text-xs font-medium text-slate-200 truncate">${def.label}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <input
+                type="number"
+                id="num_${def.key}"
+                min="${def.min}"
+                max="${def.max}"
+                step="${def.step}"
+                value="${val}"
+                class="w-16 bg-[#060f22] border border-[#25498a] focus:border-amber-400 rounded-md px-1.5 py-0.5 text-right font-mono-cad text-xs text-white focus:outline-none"
+              />
+              <span class="text-[10px] font-mono-cad text-slate-400 w-5">${def.unit}</span>
+            </div>
+          </div>
+          <input
+            type="range"
+            id="rng_${def.key}"
+            min="${def.min}"
+            max="${def.max}"
+            step="${def.step}"
+            value="${val}"
+            class="w-full"
+          />
+        `;
+
+        // Hover & Focus highlighting in CAD viewport
+        card.addEventListener('mouseenter', () => {
+          state.activeParamKey = def.key;
+          render();
+        });
+        card.addEventListener('mouseleave', () => {
+          if (document.activeElement?.id !== `num_${def.key}` && document.activeElement?.id !== `rng_${def.key}`) {
+            state.activeParamKey = null;
+            render();
+          }
+        });
+
+        paramControlsContainer.appendChild(card);
+
+        const numInput = document.getElementById(`num_${def.key}`);
+        const rngInput = document.getElementById(`rng_${def.key}`);
+
+        const syncValue = (rawVal) => {
+          let parsed = parseFloat(rawVal);
+          if (isNaN(parsed)) return;
+          parsed = Math.max(def.min, Math.min(def.max, parsed));
+          state.params[def.key] = parsed;
+
+          // Enforce logical geometric constraints
+          if (state.params.SH + state.params.BH + 45 > state.params.H) {
+            if (def.key === 'H') {
+              state.params.SH = Math.max(380, state.params.H - state.params.BH - 55);
+              updateControlDOM('SH', state.params.SH);
+            } else {
+              state.params.H = Math.min(980, state.params.SH + state.params.BH + 55);
+              updateControlDOM('H', state.params.H);
+            }
+          }
+
+          numInput.value = parsed;
+          rngInput.value = parsed;
+          updateSummaryStats();
+          render();
+        };
+
+        numInput.addEventListener('input', (e) => syncValue(e.target.value));
+        rngInput.addEventListener('input', (e) => {
+          state.activeParamKey = def.key;
+          syncValue(e.target.value);
+        });
+        numInput.addEventListener('focus', () => {
+          state.activeParamKey = def.key;
+          render();
+        });
+        numInput.addEventListener('blur', () => {
+          state.activeParamKey = null;
+          render();
+        });
+      });
+    }
+
+    function updateControlDOM(key, val) {
+      const n = document.getElementById(`num_${key}`);
+      const r = document.getElementById(`rng_${key}`);
+      if (n) n.value = val;
+      if (r) r.value = val;
+    }
+
+    function updateSummaryStats() {
+      const p = state.params;
+      headerDimSummary.textContent = `W${p.W} × D${p.D} × H${p.H} mm | SH ${p.SH} mm | Rake ${p.RA}°`;
+      // Approximate solid European oak + seat cushion mass
+      const scaleFactor = (p.W * p.D * p.H) / (450 * 466 * 800);
+      const estKg = (5.4 * scaleFactor).toFixed(1);
+      estWeightDisplay.textContent = `~${estKg} kg`;
+    }
+
+    // 3. GEOMETRIC MODEL COMPUTATION (1:1 MILLIMETER WORLD COORDINATES)
+    /**
+     * Computes exact 2D coordinates for all three orthographic projections:
+     *  - Front View: centered at X = 0, floor at Y = 0 (upwards is +Y in CAD space)
+     *  - Side View: placed to the right of Front View with clean drafting gap
+     *  - Top Plan View: aligned vertically below Front View (First/Third Angle ISO style)
+     */
+    function computeChairGeometry(p) {
+      const { W, D, H, SH, BH, CT, AH, LD1, LD2, RA } = p;
+      const rakeRad = (RA * Math.PI) / 180;
+
+      // Key structural heights (mm from floor Y=0)
+      const seatTopY = SH;
+      const seatBotY = SH - CT;
+      const apronBotY = seatBotY - AH;
+      const backrestTopY = H;
+      const backrestBotY = H - BH;
+
+      // Front & rear leg splay geometry (matching photo taper & stance)
+      const frontSplayX = 14; // slight outward flare at floor in front view
+      const rearInsetX = 24;  // rear legs slightly narrower stance than front legs (as seen in photo)
+      const frontLegTopX = W / 2 - 26;
+      const frontLegBotX = frontLegTopX + frontSplayX;
+
+      const rearLegTopX = W / 2 - 26 - rearInsetX;
+      const rearLegBotX = rearLegTopX + 8;
+
+      // Side elevation X-positions (relative to sideViewOriginX, where X=0 is backmost point, X=D is frontmost point)
+      // At backrest top (Y = H), X = 0. Rear post rakes forward going down to seat level.
+      const backTopX = 0;
+      const backrestMidY = H - BH * 0.5;
+      // Rear post intersection at seat apron level
+      const rearPostSeatX = Math.tan(rakeRad) * (H - seatBotY);
+      // Rear leg foot splays slightly further back at floor for stability
+      const rearFootX = rearPostSeatX - 38;
+
+      // Front leg side profile (nearly vertical with subtle 2.5 deg forward rake)
+      const seatOverhangFront = 14;
+      const frontSeatEdgeX = D;
+      const frontLegTopSideX = D - seatOverhangFront - LD1 * 0.5;
+      const frontLegBotSideX = D - 6 - LD2 * 0.5;
+
+      // Backrest curvature depth in Top Plan View
+      const backrestArcDepth = Math.round(D * 0.17); // ~78mm deep ergonomic lumbar curve
+
+      return {
+        p,
+        seatTopY,
+        seatBotY,
+        apronBotY,
+        backrestTopY,
+        backrestBotY,
+        frontLegTopX,
+        frontLegBotX,
+        rearLegTopX,
+        rearLegBotX,
+        backTopX,
+        backrestMidY,
+        rearPostSeatX,
+        rearFootX,
+        frontSeatEdgeX,
+        frontLegTopSideX,
+        frontLegBotSideX,
+        backrestArcDepth
+      };
+    }
+
+    // 4. CANVAS RESIZE & VIEWPORT TRANSFORMATION HELPERS
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+
+    function fitToScreen() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const p = state.params;
+      // Total drawing bounding box in mm (including dimension lines & margins)
+      const totalWorldW = p.W + 340 + p.D + 360;
+      const totalWorldH = p.H + 260 + p.D + 260;
+
+      const scaleX = (rect.width * 0.88) / totalWorldW;
+      const scaleY = (rect.height * 0.86) / totalWorldH;
+      state.camera.scale = Math.max(0.2, Math.min(2.5, Math.min(scaleX, scaleY)));
+
+      // Center the assembly in the viewport
+      const centerWorldX = (p.W + 300 + p.D) * 0.36;
+      const centerWorldY = (p.H - p.D - 180) * 0.5;
+
+      state.camera.offsetX = rect.width * 0.5 - centerWorldX * state.camera.scale;
+      state.camera.offsetY = rect.height * 0.5 + centerWorldY * state.camera.scale;
+      updateZoomDisplay();
+      render();
+    }
+
+    function updateZoomDisplay() {
+      zoomLevelDisplay.textContent = `${Math.round(state.camera.scale * 100)}%`;
+    }
+
+    // Convert CAD world coordinates (mm, +Y up) to Canvas screen pixels (+Y down)
+    function w2s(wx, wy) {
+      return {
+        x: state.camera.offsetX + wx * state.camera.scale,
+        y: state.camera.offsetY - wy * state.camera.scale
+      };
+    }
+
+    // Convert Canvas screen pixels (+Y down) to CAD world coordinates (mm, +Y up)
+    function s2w(sx, sy) {
+      return {
+        x: (sx - state.camera.offsetX) / state.camera.scale,
+        y: (state.camera.offsetY - sy) / state.camera.scale
+      };
+    }
+
+    // 5. DRAWING PRIMITIVES & PROCEDURAL WOOD / FABRIC CUSHION TEXTURES
+    function getActiveWoodPalette() {
+      return WOOD_PALETTES[state.woodColor] || WOOD_PALETTES['light-brown'];
+    }
+
+    function getActiveCushionPalette() {
+      return CUSHION_PALETTES[state.cushionColor] || CUSHION_PALETTES['grey'];
+    }
+
+    function createOakGradient(x1, y1, x2, y2) {
+      const wPal = getActiveWoodPalette();
+      const p1 = w2s(x1, y1);
+      const p2 = w2s(x2, y2);
+      const grad = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
+      grad.addColorStop(0, wPal.light);
+      grad.addColorStop(0.45, wPal.mid);
+      grad.addColorStop(1, wPal.dark);
+      return grad;
+    }
+
+    function createTaupeCushionGradient(x1, y1, x2, y2) {
+      const cPal = getActiveCushionPalette();
+      const p1 = w2s(x1, y1);
+      const p2 = w2s(x2, y2);
+      const grad = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
+      grad.addColorStop(0, cPal.light);
+      grad.addColorStop(0.5, cPal.mid);
+      grad.addColorStop(1, cPal.dark);
+      return grad;
+    }
+
+    // Draw subtle procedural wood grain lines inside a clipped region
+    function drawOakGrainLines(minX, minY, maxX, maxY, horizontal = true) {
+      if (!state.layers.woodGrain || state.renderMode === 'wireframe') return;
+      const wPal = getActiveWoodPalette();
+      ctx.save();
+      ctx.strokeStyle = wPal.grainStroke;
+      ctx.lineWidth = Math.max(0.6, 0.8 * state.camera.scale);
+
+      if (horizontal) {
+        const step = 6;
+        for (let y = minY + 4; y < maxY - 3; y += step) {
+          ctx.beginPath();
+          const segments = 8;
+          for (let i = 0; i <= segments; i++) {
+            const wx = minX + ((maxX - minX) * i) / segments;
+            const wave = Math.sin(i * 1.1 + y * 0.25) * 1.6;
+            const pt = w2s(wx, y + wave);
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+        }
+      } else {
+        const step = 5.5;
+        for (let x = minX + 3; x < maxX - 2; x += step) {
+          ctx.beginPath();
+          const segments = 8;
+          for (let i = 0; i <= segments; i++) {
+            const wy = minY + ((maxY - minY) * i) / segments;
+            const wave = Math.sin(i * 0.9 + x * 0.4) * 1.2;
+            const pt = w2s(x + wave, wy);
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawPolygonWorld(points, options = {}) {
+      if (!points.length) return;
+      ctx.save();
+      ctx.beginPath();
+      points.forEach((pt, idx) => {
+        const sp = w2s(pt.x, pt.y);
+        if (idx === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
+      });
+      if (options.close !== false) ctx.closePath();
+
+      if (options.fill && state.renderMode !== 'wireframe') {
+        ctx.fillStyle = options.fill;
+        ctx.fill();
+      }
+
+      if (options.clipGrain && state.layers.woodGrain && state.renderMode !== 'wireframe') {
+        ctx.clip();
+        drawOakGrainLines(
+          options.clipGrain.minX,
+          options.clipGrain.minY,
+          options.clipGrain.maxX,
+          options.clipGrain.maxY,
+          options.clipGrain.horizontal
+        );
+      }
+
+      if (options.stroke !== false) {
+        ctx.strokeStyle = state.renderMode === 'render'
+          ? (options.renderStroke || '#6e4c23')
+          : (options.stroke || '#38bdf8');
+        ctx.lineWidth = options.lineWidth || 1.4;
+        if (options.dash) ctx.setLineDash(options.dash);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Draw CAD Centerline (dash-dot red/rose line)
+    function drawCenterline(x1, y1, x2, y2) {
+      if (!state.layers.centerlines || state.renderMode === 'render') return;
+      const p1 = w2s(x1, y1);
+      const p2 = w2s(x2, y2);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([12, 4, 2, 4]);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. TECHNICAL CAD DIMENSIONING ENGINE (WITH HOVER HIGHLIGHT & HITBOX REGISTRATION)
+    function drawLinearDimension({ x1, y1, x2, y2, offset, text, paramKey, orientation = 'horizontal' }) {
+      if (!state.layers.dimensions) return;
+
+      const isActive = state.activeParamKey === paramKey;
+      const strokeColor = isActive ? '#fbbf24' : '#7dd3fc';
+      const extColor = isActive ? 'rgba(251, 191, 36, 0.7)' : 'rgba(125, 211, 252, 0.42)';
+      const textBg = isActive ? '#451a03' : '#08152e';
+      const textColor = isActive ? '#fde047' : '#e0f2fe';
+
+      let dx1, dy1, dx2, dy2;
+      if (orientation === 'horizontal') {
+        dx1 = x1;
+        dy1 = y1 + offset;
+        dx2 = x2;
+        dy2 = y2 + offset;
+      } else {
+        dx1 = x1 + offset;
+        dy1 = y1;
+        dx2 = x2 + offset;
+        dy2 = y2;
+      }
+
+      const s1 = w2s(x1, y1);
+      const s2 = w2s(x2, y2);
+      const sd1 = w2s(dx1, dy1);
+      const sd2 = w2s(dx2, dy2);
+
+      ctx.save();
+
+      // Extension lines
+      ctx.strokeStyle = extColor;
+      ctx.lineWidth = isActive ? 1.4 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(s1.x, s1.y);
+      ctx.lineTo(sd1.x, sd1.y);
+      ctx.moveTo(s2.x, s2.y);
+      ctx.lineTo(sd2.x, sd2.y);
+      ctx.stroke();
+
+      // Main dimension line
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = isActive ? 2.0 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sd1.x, sd1.y);
+      ctx.lineTo(sd2.x, sd2.y);
+      ctx.stroke();
+
+      // Architectural 45° tick marks & end dots
+      const tickSize = isActive ? 5.5 : 4.2;
+      [sd1, sd2].forEach(pt => {
+        ctx.beginPath();
+        ctx.moveTo(pt.x - tickSize, pt.y + tickSize);
+        ctx.lineTo(pt.x + tickSize, pt.y - tickSize);
+        ctx.stroke();
+
+        ctx.fillStyle = strokeColor;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, isActive ? 2.5 : 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Dimension Label Pill
+      const midX = (sd1.x + sd2.x) / 2;
+      const midY = (sd1.y + sd2.y) / 2;
+
+      ctx.font = `${isActive ? '600' : '500'} 11px "JetBrains Mono", monospace`;
+      const metrics = ctx.measureText(text);
+      const padX = 6;
+      const padY = 3;
+      const boxW = metrics.width + padX * 2;
+      const boxH = 18;
+
+      ctx.fillStyle = textBg;
+      ctx.strokeStyle = isActive ? '#fbbf24' : 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = isActive ? 1.5 : 1;
+
+      ctx.beginPath();
+      ctx.roundRect(midX - boxW / 2, midY - boxH / 2, boxW, boxH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, midX, midY + 0.5);
+
+      // Register clickable hitbox so user can click dimension directly on canvas
+      if (paramKey) {
+        state.dimHitboxes.push({
+          paramKey,
+          x: midX - boxW / 2,
+          y: midY - boxH / 2,
+          w: boxW,
+          h: boxH
+        });
+      }
+
+      ctx.restore();
+    }
+
+    // 7. RENDER GRID BACKGROUND
+    function drawEngineeringGrid() {
+      if (!state.layers.grid) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const minorMm = 50;
+      const majorMm = 250;
+
+      const topLeft = s2w(0, 0);
+      const botRight = s2w(rect.width, rect.height);
+
+      const startX = Math.floor(topLeft.x / minorMm) * minorMm;
+      const endX = Math.ceil(botRight.x / minorMm) * minorMm;
+      const startY = Math.floor(botRight.y / minorMm) * minorMm;
+      const endY = Math.ceil(topLeft.y / minorMm) * minorMm;
+
+      ctx.save();
+      for (let x = startX; x <= endX; x += minorMm) {
+        const sx = w2s(x, 0).x;
+        const isMajor = Math.abs(x % majorMm) < 0.01;
+        ctx.strokeStyle = isMajor ? 'rgba(56, 189, 248, 0.13)' : 'rgba(56, 189, 248, 0.045)';
+        ctx.lineWidth = isMajor ? 1 : 0.6;
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, rect.height);
+        ctx.stroke();
+      }
+      for (let y = startY; y <= endY; y += minorMm) {
+        const sy = w2s(0, y).y;
+        const isMajor = Math.abs(y % majorMm) < 0.01;
+        ctx.strokeStyle = isMajor ? 'rgba(56, 189, 248, 0.13)' : 'rgba(56, 189, 248, 0.045)';
+        ctx.lineWidth = isMajor ? 1 : 0.6;
+        ctx.beginPath();
+        ctx.moveTo(0, sy);
+        ctx.lineTo(rect.width, sy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 8. DRAW VIEW 1: FRONT ELEVATION (Centered at X = 0, Floor Y = 0)
+    function drawFrontElevation(g) {
+      const { p, seatTopY, seatBotY, apronBotY, backrestTopY, backrestBotY, frontLegTopX, frontLegBotX, rearLegTopX, rearLegBotX } = g;
+      const halfW = p.W / 2;
+      const wPal = getActiveWoodPalette();
+      const cPal = getActiveCushionPalette();
+
+      // View Title Label
+      const titlePos = w2s(0, -135);
+      ctx.save();
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('VIEW A — FRONT ELEVATION (1:1 MM)', titlePos.x, titlePos.y);
+      ctx.restore();
+
+      // Floor Datum Line
+      drawCenterline(-halfW - 70, 0, halfW + 70, 0);
+      // Vertical Symmetry Axis
+      drawCenterline(0, -30, 0, p.H + 45);
+
+      const oakFill = createOakGradient(-halfW, 0, halfW, p.H);
+
+      // 8A. Rear Tapered Legs (drawn behind front legs & apron)
+      [-1, 1].forEach(side => {
+        const topCenter = side * rearLegTopX;
+        const botCenter = side * rearLegBotX;
+        const legPts = [
+          { x: topCenter - p.LD1 * 0.46, y: backrestBotY + 25 },
+          { x: topCenter + p.LD1 * 0.46, y: backrestBotY + 25 },
+          { x: botCenter + p.LD2 * 0.46, y: 0 },
+          { x: botCenter - p.LD2 * 0.46, y: 0 }
+        ];
+        drawPolygonWorld(legPts, {
+          fill: wPal.rearLeg,
+          stroke: '#38bdf8',
+          renderStroke: wPal.renderStroke,
+          lineWidth: 1.2
+        });
+      });
+
+      // 8B. Under-seat Solid Wood Apron Rail
+      const apronHalfW = frontLegTopX;
+      drawPolygonWorld([
+        { x: -apronHalfW, y: seatBotY },
+        { x: apronHalfW, y: seatBotY },
+        { x: apronHalfW, y: apronBotY },
+        { x: -apronHalfW, y: apronBotY }
+      ], {
+        fill: oakFill,
+        stroke: '#38bdf8',
+        renderStroke: wPal.renderStroke,
+        clipGrain: { minX: -apronHalfW, minY: apronBotY, maxX: apronHalfW, maxY: seatBotY, horizontal: true }
+      });
+
+      // 8C. Front Tapered Cylindrical Wood Legs
+      [-1, 1].forEach(side => {
+        const topCenter = side * frontLegTopX;
+        const botCenter = side * frontLegBotX;
+        const legPts = [
+          { x: topCenter - p.LD1 / 2, y: seatBotY },
+          { x: topCenter + p.LD1 / 2, y: seatBotY },
+          { x: botCenter + p.LD2 / 2, y: 0 },
+          { x: botCenter - p.LD2 / 2, y: 0 }
+        ];
+        drawPolygonWorld(legPts, {
+          fill: oakFill,
+          stroke: '#38bdf8',
+          renderStroke: wPal.renderStroke,
+          lineWidth: 1.5,
+          clipGrain: {
+            minX: Math.min(topCenter, botCenter) - p.LD1 / 2,
+            minY: 0,
+            maxX: Math.max(topCenter, botCenter) + p.LD1 / 2,
+            maxY: seatBotY,
+            horizontal: false
+          }
+        });
+      });
+
+      // 8D. Curved Oval Solid Wood Backrest (signature rounded oval silhouette from photo)
+      const brPoints = [];
+      const steps = 32;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        // Superellipse / ergonomic oval formula matching the photo backrest shape
+        const cosT = Math.cos(t);
+        const sinT = Math.sin(t);
+        const rx = halfW * Math.sign(cosT) * Math.pow(Math.abs(cosT), 0.78);
+        const ry = (p.BH / 2) * Math.sign(sinT) * Math.pow(Math.abs(sinT), 0.88);
+        // Subtle upward arch in the middle of the backrest
+        const archOffset = (1 - Math.pow(rx / halfW, 2)) * 8;
+        brPoints.push({
+          x: rx,
+          y: backrestBotY + p.BH / 2 + ry + archOffset
+        });
+      }
+      drawPolygonWorld(brPoints, {
+        fill: oakFill,
+        stroke: '#38bdf8',
+        renderStroke: wPal.renderStroke,
+        lineWidth: 1.6,
+        clipGrain: {
+          minX: -halfW,
+          minY: backrestBotY - 5,
+          maxX: halfW,
+          maxY: backrestTopY + 10,
+          horizontal: true
+        }
+      });
+
+      // 8E. Soft Fabric Padded Upholstered Seat Cushion (gently crowned top & rounded bullnose edges)
+      const cushionHalfW = halfW - 4;
+      const crownHeight = 7;
+      const cSteps = 24;
+      const cushionPts = [];
+      // Top crowned profile from left to right
+      for (let i = 0; i <= cSteps; i++) {
+        const u = -1 + (2 * i) / cSteps;
+        const x = u * cushionHalfW;
+        const edgeDrop = Math.pow(Math.abs(u), 4) * (p.CT * 0.32);
+        const crown = (1 - u * u) * crownHeight;
+        cushionPts.push({ x, y: seatTopY - edgeDrop + crown * 0.35 });
+      }
+      // Bottom rounded edge from right to left
+      for (let i = cSteps; i >= 0; i--) {
+        const u = -1 + (2 * i) / cSteps;
+        const x = u * (cushionHalfW - 2);
+        const edgeLift = Math.pow(Math.abs(u), 5) * 4;
+        cushionPts.push({ x, y: seatBotY + edgeLift });
+      }
+
+      drawPolygonWorld(cushionPts, {
+        fill: createTaupeCushionGradient(-cushionHalfW, seatBotY, cushionHalfW, seatTopY),
+        stroke: '#cbd5e1',
+        renderStroke: cPal.renderStroke,
+        lineWidth: 1.5
+      });
+
+      // 8F. Front Elevation CAD Dimensions
+      // Overall Width (W) below floor
+      drawLinearDimension({
+        x1: -halfW, y1: 0,
+        x2: halfW, y2: 0,
+        offset: -68,
+        text: `W ${p.W}`,
+        paramKey: 'W',
+        orientation: 'horizontal'
+      });
+
+      // Overall Height (H) on left outer extension
+      drawLinearDimension({
+        x1: -halfW, y1: 0,
+        x2: -halfW, y2: p.H,
+        offset: -95,
+        text: `H ${p.H}`,
+        paramKey: 'H',
+        orientation: 'vertical'
+      });
+
+      // Seat Height (SH) on left inner extension
+      drawLinearDimension({
+        x1: -cushionHalfW, y1: 0,
+        x2: -cushionHalfW, y2: seatTopY,
+        offset: -45,
+        text: `SH ${p.SH}`,
+        paramKey: 'SH',
+        orientation: 'vertical'
+      });
+
+      // Backrest Height (BH) on right side
+      drawLinearDimension({
+        x1: halfW, y1: backrestBotY,
+        x2: halfW, y2: backrestTopY,
+        offset: 48,
+        text: `BH ${p.BH}`,
+        paramKey: 'BH',
+        orientation: 'vertical'
+      });
+
+      // Leg Top Diameter (LD1) callout
+      drawLinearDimension({
+        x1: frontLegTopX - p.LD1 / 2, y1: apronBotY - 35,
+        x2: frontLegTopX + p.LD1 / 2, y2: apronBotY - 35,
+        offset: -22,
+        text: `Ø${p.LD1}`,
+        paramKey: 'LD1',
+        orientation: 'horizontal'
+      });
+
+      // Leg Bottom Taper Diameter (LD2) callout
+      drawLinearDimension({
+        x1: frontLegBotX - p.LD2 / 2, y1: 0,
+        x2: frontLegBotX + p.LD2 / 2, y2: 0,
+        offset: -28,
+        text: `Ø${p.LD2}`,
+        paramKey: 'LD2',
+        orientation: 'horizontal'
+      });
+    }
+
+    // 9. DRAW VIEW 2: SIDE ELEVATION (Placed to the right of Front View)
+    function drawSideElevation(g, originX) {
+      const { p, seatTopY, seatBotY, apronBotY, backrestTopY, backrestBotY, backTopX, rearPostSeatX, rearFootX, frontSeatEdgeX, frontLegTopSideX, frontLegBotSideX } = g;
+      const rakeRad = (p.RA * Math.PI) / 180;
+      const wPal = getActiveWoodPalette();
+      const cPal = getActiveCushionPalette();
+
+      // View Title Label
+      const titlePos = w2s(originX + p.D * 0.5, -135);
+      ctx.save();
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('VIEW B — RIGHT SIDE ELEVATION', titlePos.x, titlePos.y);
+      ctx.restore();
+
+      // Floor Datum Line
+      drawCenterline(originX - 60, 0, originX + p.D + 60, 0);
+
+      const oakFill = createOakGradient(originX, 0, originX + p.D, p.H);
+
+      // 9A. Continuous Rear Post / Leg (raked backrest upright transitioning smoothly into rear floor leg)
+      const postTopX = originX + backTopX + 8;
+      const postMidX = originX + rearPostSeatX;
+      const postBotX = originX + rearFootX;
+
+      const rearLegPts = [
+        { x: postTopX, y: backrestTopY - 12 },
+        { x: postTopX + p.LD1 * 0.9, y: backrestTopY - 18 },
+        { x: postMidX + p.LD1, y: seatBotY },
+        { x: postBotX + p.LD2, y: 0 },
+        { x: postBotX, y: 0 },
+        { x: postMidX, y: seatBotY }
+      ];
+      drawPolygonWorld(rearLegPts, {
+        fill: oakFill,
+        stroke: '#38bdf8',
+        renderStroke: wPal.renderStroke,
+        lineWidth: 1.5,
+        clipGrain: {
+          minX: originX - 20,
+          minY: 0,
+          maxX: originX + rearPostSeatX + p.LD1 + 20,
+          maxY: p.H,
+          horizontal: false
+        }
+      });
+
+      // 9B. Curved Side Profile of Solid Wood Backrest
+      const brTopFrontX = originX + backTopX + 26;
+      const brBotBackX = originX + Math.tan(rakeRad) * p.BH;
+      const brBotFrontX = brBotBackX + 24;
+      drawPolygonWorld([
+        { x: originX + backTopX, y: backrestTopY },
+        { x: brTopFrontX, y: backrestTopY - 4 },
+        { x: brBotFrontX, y: backrestBotY + 4 },
+        { x: brBotBackX, y: backrestBotY }
+      ], {
+        fill: oakFill,
+        stroke: '#38bdf8',
+        renderStroke: wPal.renderStroke,
+        lineWidth: 1.5
+      });
+
+      // 9C. Side Seat Apron Rail (with authentic recessed joint detail at rear leg from photo)
+      const apronRearX = postMidX + p.LD1 * 0.6;
+      const apronFrontX = originX + frontLegTopSideX + p.LD1 * 0.5;
+      drawPolygonWorld([
+        { x: apronRearX, y: seatBotY },
+        { x: apronFrontX, y: seatBotY },
+        { x: apronFrontX, y: apronBotY },
+        { x: apronRearX, y: apronBotY }
+      ], {
+        fill: oakFill,
+        stroke: '#38bdf8',
+        renderStroke: wPal.renderStroke,
+        clipGrain: { minX: apronRearX, minY: apronBotY, maxX: apronFrontX, maxY: seatBotY, horizontal: true }
+      });
+
+      // 9D. Front Tapered Leg (Side Profile)
+      drawPolygonWorld([
+        { x: originX + frontLegTopSideX, y: seatBotY },
+        { x: originX + frontLegTopSideX + p.LD1, y: seatBotY },
+        { x: originX + frontLegBotSideX + p.LD2, y: 0 },
+        { x: originX + frontLegBotSideX, y: 0 }
+      ], {
+        fill: oakFill,
+        stroke: '#38bdf8',
+        renderStroke: wPal.renderStroke,
+        lineWidth: 1.5,
+        clipGrain: {
+          minX: originX + frontLegTopSideX - 5,
+          minY: 0,
+          maxX: originX + frontLegTopSideX + p.LD1 + 10,
+          maxY: seatBotY,
+          horizontal: false
+        }
+      });
+
+      // 9E. Side Profile of Soft Fabric Upholstered Seat Cushion
+      const cRearX = originX + rearPostSeatX + 4;
+      const cFrontX = originX + frontSeatEdgeX;
+      const cMidX = (cRearX + cFrontX) / 2;
+      drawPolygonWorld([
+        { x: cRearX, y: seatTopY - 4 },
+        { x: cMidX, y: seatTopY + 3 },
+        { x: cFrontX, y: seatTopY - 5 },
+        { x: cFrontX - 3, y: seatBotY + 3 },
+        { x: cRearX + 2, y: seatBotY + 2 }
+      ], {
+        fill: createTaupeCushionGradient(cRearX, seatBotY, cFrontX, seatTopY),
+        stroke: '#cbd5e1',
+        renderStroke: cPal.renderStroke,
+        lineWidth: 1.5
+      });
+
+      // 9F. Side Elevation CAD Dimensions
+      // Overall Depth (D) below floor
+      drawLinearDimension({
+        x1: originX, y1: 0,
+        x2: originX + p.D, y2: 0,
+        offset: -68,
+        text: `D ${p.D}`,
+        paramKey: 'D',
+        orientation: 'horizontal'
+      });
+
+      // Cushion Thickness (CT) on right side
+      drawLinearDimension({
+        x1: originX + p.D, y1: seatBotY,
+        x2: originX + p.D, y2: seatTopY,
+        offset: 46,
+        text: `CT ${p.CT}`,
+        paramKey: 'CT',
+        orientation: 'vertical'
+      });
+
+      // Apron Height (AH) on right side below cushion
+      drawLinearDimension({
+        x1: apronFrontX, y1: apronBotY,
+        x2: apronFrontX, y2: seatBotY,
+        offset: 68,
+        text: `AH ${p.AH}`,
+        paramKey: 'AH',
+        orientation: 'vertical'
+      });
+
+      // Backrest Rake Angle (RA) Callout & Arc
+      const isRakeActive = state.activeParamKey === 'RA';
+      const pivotW = { x: originX + rearPostSeatX, y: seatBotY };
+      const vertTopW = { x: pivotW.x, y: p.H + 20 };
+      const rakeTopW = { x: originX + backTopX, y: p.H + 20 };
+
+      drawCenterline(pivotW.x, pivotW.y, vertTopW.x, vertTopW.y);
+
+      const spPivot = w2s(pivotW.x, pivotW.y);
+      const radiusPx = Math.max(35, 190 * state.camera.scale);
+      ctx.save();
+      ctx.strokeStyle = isRakeActive ? '#fbbf24' : '#7dd3fc';
+      ctx.lineWidth = isRakeActive ? 2 : 1.2;
+      ctx.beginPath();
+      ctx.arc(spPivot.x, spPivot.y, radiusPx, -Math.PI / 2 - rakeRad, -Math.PI / 2);
+      ctx.stroke();
+
+      const labelPos = w2s(pivotW.x - 42, p.H - 45);
+      ctx.font = `${isRakeActive ? '600' : '500'} 11px "JetBrains Mono", monospace`;
+      const rakeLabel = `RA ${p.RA}°`;
+      const m = ctx.measureText(rakeLabel);
+      ctx.fillStyle = isRakeActive ? '#451a03' : '#08152e';
+      ctx.strokeStyle = isRakeActive ? '#fbbf24' : 'rgba(56, 189, 248, 0.35)';
+      ctx.beginPath();
+      ctx.roundRect(labelPos.x - m.width / 2 - 6, labelPos.y - 9, m.width + 12, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isRakeActive ? '#fde047' : '#e0f2fe';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(rakeLabel, labelPos.x, labelPos.y);
+
+      state.dimHitboxes.push({
+        paramKey: 'RA',
+        x: labelPos.x - m.width / 2 - 6,
+        y: labelPos.y - 9,
+        w: m.width + 12,
+        h: 18
+      });
+      ctx.restore();
+    }
+
+    // 10. DRAW VIEW 3: TOP PLAN VIEW (Aligned vertically below Front Elevation)
+    function drawTopPlanView(g, planCenterY) {
+      const { p, frontLegTopX, frontLegBotX, rearLegTopX, rearLegBotX, backrestArcDepth } = g;
+      const halfW = p.W / 2;
+      const halfD = p.D / 2;
+      const topY = planCenterY + halfD; // Rearmost edge in Top Plan
+      const botY = planCenterY - halfD; // Frontmost edge in Top Plan
+      const wPal = getActiveWoodPalette();
+      const cPal = getActiveCushionPalette();
+
+      // View Title Label
+      const titlePos = w2s(0, botY - 85);
+      ctx.save();
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('VIEW C — TOP PLAN VIEW (FOOTPRINT & BACKREST ARC)', titlePos.x, titlePos.y);
+      ctx.restore();
+
+      // Orthographic Crosshairs
+      drawCenterline(-halfW - 60, planCenterY, halfW + 60, planCenterY);
+      drawCenterline(0, botY - 40, 0, topY + 40);
+
+      // 10A. Projected Leg Splay Footprint Circles (hidden dashed lines under seat)
+      const legFootprints = [
+        { x: -frontLegBotX, y: botY + 26, r: p.LD2 / 2 },
+        { x: frontLegBotX,  y: botY + 26, r: p.LD2 / 2 },
+        { x: -rearLegBotX,  y: topY - 44, r: p.LD2 / 2 },
+        { x: rearLegBotX,   y: topY - 44, r: p.LD2 / 2 }
+      ];
+      legFootprints.forEach(lf => {
+        const sp = w2s(lf.x, lf.y);
+        const sr = lf.r * state.camera.scale;
+        ctx.save();
+        ctx.strokeStyle = state.renderMode === 'render' ? wPal.renderStroke : 'rgba(56, 189, 248, 0.45)';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 10B. Soft Fabric Upholstered Seat Pad Contour (rounded trapezoidal Scandinavian seat shape)
+      const seatRearHalfW = halfW - 22;
+      const seatFrontHalfW = halfW - 4;
+      const seatRearY = topY - 36;
+      const seatFrontY = botY;
+
+      const seatContour = [
+        { x: -seatRearHalfW + 18, y: seatRearY },
+        { x: 0, y: seatRearY + 6 },
+        { x: seatRearHalfW - 18, y: seatRearY },
+        { x: seatRearHalfW, y: seatRearY - 22 },
+        { x: seatFrontHalfW, y: seatFrontY + 26 },
+        { x: seatFrontHalfW - 22, y: seatFrontY + 4 },
+        { x: 0, y: seatFrontY },
+        { x: -seatFrontHalfW + 22, y: seatFrontY + 4 },
+        { x: -seatFrontHalfW, y: seatFrontY + 26 },
+        { x: -seatRearHalfW, y: seatRearY - 22 }
+      ];
+      drawPolygonWorld(seatContour, {
+        fill: createTaupeCushionGradient(-seatFrontHalfW, seatFrontY, seatFrontHalfW, seatRearY),
+        stroke: '#cbd5e1',
+        renderStroke: cPal.renderStroke,
+        lineWidth: 1.5
+      });
+
+      // 10C. Curved Solid Wood Backrest Crescent in Plan View
+      const brArcPts = [];
+      const arcSegs = 28;
+      // Outer rear curve
+      for (let i = 0; i <= arcSegs; i++) {
+        const u = -1 + (2 * i) / arcSegs;
+        const x = u * halfW;
+        const y = topY - Math.pow(u, 2) * backrestArcDepth;
+        brArcPts.push({ x, y });
+      }
+      // Inner front lumbar curve (22mm wood thickness)
+      for (let i = arcSegs; i >= 0; i--) {
+        const u = -1 + (2 * i) / arcSegs;
+        const x = u * (halfW - 6);
+        const y = topY - 22 - Math.pow(u, 2) * (backrestArcDepth - 8);
+        brArcPts.push({ x, y });
+      }
+      drawPolygonWorld(brArcPts, {
+        fill: createOakGradient(-halfW, topY - backrestArcDepth, halfW, topY),
+        stroke: '#38bdf8',
+        renderStroke: wPal.renderStroke,
+        lineWidth: 1.6,
+        clipGrain: {
+          minX: -halfW,
+          minY: topY - backrestArcDepth - 20,
+          maxX: halfW,
+          maxY: topY + 5,
+          horizontal: true
+        }
+      });
+
+      // 10D. Top Plan Dimensions
+      drawLinearDimension({
+        x1: halfW, y1: botY,
+        x2: halfW, y2: topY,
+        offset: 55,
+        text: `D ${p.D}`,
+        paramKey: 'D',
+        orientation: 'vertical'
+      });
+
+      drawLinearDimension({
+        x1: -halfW, y1: topY,
+        x2: halfW, y2: topY,
+        offset: 34,
+        text: `W ${p.W}`,
+        paramKey: 'W',
+        orientation: 'horizontal'
+      });
+    }
+
+    // 11. MASTER RENDER LOOP
+    function render() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      // Background Fill (Navy Blue CAD Drafting Board or Soft Studio Backdrop in Render Mode)
+      if (state.renderMode === 'render') {
+        const bgGrad = ctx.createRadialGradient(
+          rect.width * 0.5, rect.height * 0.45, 40,
+          rect.width * 0.5, rect.height * 0.5, Math.max(rect.width, rect.height) * 0.8
+        );
+        bgGrad.addColorStop(0, '#13264d');
+        bgGrad.addColorStop(1, '#081226');
+        ctx.fillStyle = bgGrad;
+      } else {
+        ctx.fillStyle = '#081226';
+      }
+      ctx.fillRect(0, 0, rect.width, rect.height);
+
+      // Reset interactive dimension hitboxes for this frame
+      state.dimHitboxes = [];
+
+      // Draw Engineering Grid
+      drawEngineeringGrid();
+
+      // Compute Parametric Geometry
+      const geom = computeChairGeometry(state.params);
+
+      // Draw All 3 Orthographic Views
+      drawFrontElevation(geom);
+
+      const sideOriginX = state.params.W / 2 + 230;
+      drawSideElevation(geom, sideOriginX);
+
+      const planCenterY = -230 - state.params.D / 2;
+      drawTopPlanView(geom, planCenterY);
+
+      // Draw Technical Title Block Stamp in Bottom-Right of Drawing Sheet
+      drawDrawingTitleBlock(sideOriginX + state.params.D, planCenterY - state.params.D / 2);
+    }
+
+    function drawDrawingTitleBlock(rightX, bottomY) {
+      if (state.renderMode === 'render') return;
+      const p = state.params;
+      const wPal = getActiveWoodPalette();
+      const cPal = getActiveCushionPalette();
+      const boxW = 310;
+      const boxH = 88;
+      const x1 = rightX - boxW;
+      const y1 = bottomY;
+
+      drawPolygonWorld([
+        { x: x1, y: y1 },
+        { x: rightX, y: y1 },
+        { x: rightX, y: y1 + boxH },
+        { x: x1, y: y1 + boxH }
+      ], {
+        fill: 'rgba(6, 15, 34, 0.85)',
+        stroke: 'rgba(56, 189, 248, 0.45)',
+        lineWidth: 1.1
+      });
+
+      const sp = w2s(x1 + 14, y1 + boxH - 22);
+      const scale = state.camera.scale;
+      if (scale < 0.28) return; // Hide tiny text when zoomed way out
+
+      ctx.save();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = `700 ${Math.max(8, Math.round(11 * scale))}px "JetBrains Mono", monospace`;
+      ctx.fillText('SCANDINAVIAN DINING CHAIR V2', sp.x, sp.y);
+
+      const sp2 = w2s(x1 + 14, y1 + boxH - 44);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = `400 ${Math.max(7, Math.round(9.5 * scale))}px "JetBrains Mono", monospace`;
+      ctx.fillText(`ENVELOPE: W${p.W} × D${p.D} × H${p.H} MM`, sp2.x, sp2.y);
+
+      const sp3 = w2s(x1 + 14, y1 + boxH - 64);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(`FINISH: ${wPal.shortName} / ${cPal.shortName} PAD`, sp3.x, sp3.y);
+      ctx.restore();
+    }
+
+    // 12. TRUE 1:1 MILLIMETER ASCII DXF GENERATOR (AUTOCAD R12/R2000 COMPATIBLE)
+    function generateDXFContent() {
+      const g = computeChairGeometry(state.params);
+      const { p, seatTopY, seatBotY, apronBotY, backrestTopY, backrestBotY, frontLegTopX, frontLegBotX, rearLegTopX, rearLegBotX, backTopX, rearPostSeatX, rearFootX, frontSeatEdgeX, frontLegTopSideX, frontLegBotSideX, backrestArcDepth } = g;
+
+      const lines = [];
+      const add = (code, val) => {
+        lines.push(String(code).trim());
+        lines.push(String(val));
+      };
+
+      // DXF Header Section
+      add(0, 'SECTION');
+      add(2, 'HEADER');
+      add(9, '$ACADVER');
+      add(1, 'AC1009'); // AutoCAD R12 standard (universal compatibility)
+      add(9, '$INSUNITS');
+      add(70, 4); // 4 = Millimeters
+      add(0, 'ENDSEC');
+
+      // DXF Tables Section (Define Layers with ACI Colors)
+      add(0, 'SECTION');
+      add(2, 'TABLES');
+      add(0, 'TABLE');
+      add(2, 'LAYER');
+      add(70, 5);
+
+      const dxfLayers = [
+        { name: 'GEOMETRY', color: 30 },     // Warm Amber/Oak
+        { name: 'CUSHION', color: 8 },       // Warm Grey/Taupe
+        { name: 'DIMENSIONS', color: 4 },    // Cyan
+        { name: 'CENTERLINES', color: 1 },   // Red
+        { name: 'TEXT', color: 7 }           // White
+      ];
+      dxfLayers.forEach(l => {
+        add(0, 'LAYER');
+        add(2, l.name);
+        add(70, 0);
+        add(62, l.color);
+        add(6, 'CONTINUOUS');
+      });
+      add(0, 'ENDTAB');
+      add(0, 'ENDSEC');
+
+      // DXF Entities Section
+      add(0, 'SECTION');
+      add(2, 'ENTITIES');
+
+      const dxfLine = (x1, y1, x2, y2, layer = 'GEOMETRY') => {
+        add(0, 'LINE');
+        add(8, layer);
+        add(10, x1.toFixed(4));
+        add(20, y1.toFixed(4));
+        add(30, '0.0');
+        add(11, x2.toFixed(4));
+        add(21, y2.toFixed(4));
+        add(31, '0.0');
+      };
+
+      const dxfPolyline = (pts, layer = 'GEOMETRY', closed = true) => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          dxfLine(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, layer);
+        }
+        if (closed && pts.length > 2) {
+          dxfLine(pts[pts.length - 1].x, pts[pts.length - 1].y, pts[0].x, pts[0].y, layer);
+        }
+      };
+
+      const dxfCircle = (cx, cy, r, layer = 'GEOMETRY') => {
+        add(0, 'CIRCLE');
+        add(8, layer);
+        add(10, cx.toFixed(4));
+        add(20, cy.toFixed(4));
+        add(30, '0.0');
+        add(40, r.toFixed(4));
+      };
+
+      const dxfText = (x, y, height, text, layer = 'TEXT') => {
+        add(0, 'TEXT');
+        add(8, layer);
+        add(10, x.toFixed(4));
+        add(20, y.toFixed(4));
+        add(30, '0.0');
+        add(40, height.toFixed(2));
+        add(1, text);
+      };
+
+      const halfW = p.W / 2;
+
+      // --- 1. FRONT ELEVATION ENTITIES (X centered at 0, Floor Y = 0) ---
+      dxfText(-halfW, -120, 14, `VIEW A: FRONT ELEVATION (W${p.W} x H${p.H} MM)`, 'TEXT');
+      dxfLine(-halfW - 60, 0, halfW + 60, 0, 'CENTERLINES');
+      dxfLine(0, -25, 0, p.H + 40, 'CENTERLINES');
+
+      // Front & Rear Legs
+      [-1, 1].forEach(side => {
+        const fcTop = side * frontLegTopX;
+        const fcBot = side * frontLegBotX;
+        dxfPolyline([
+          { x: fcTop - p.LD1 / 2, y: seatBotY },
+          { x: fcTop + p.LD1 / 2, y: seatBotY },
+          { x: fcBot + p.LD2 / 2, y: 0 },
+          { x: fcBot - p.LD2 / 2, y: 0 }
+        ], 'GEOMETRY');
+
+        const rcTop = side * rearLegTopX;
+        const rcBot = side * rearLegBotX;
+        dxfPolyline([
+          { x: rcTop - p.LD1 * 0.46, y: backrestBotY + 25 },
+          { x: rcTop + p.LD1 * 0.46, y: backrestBotY + 25 },
+          { x: rcBot + p.LD2 * 0.46, y: 0 },
+          { x: rcBot - p.LD2 * 0.46, y: 0 }
+        ], 'GEOMETRY');
+      });
+
+      // Front Apron Rail
+      dxfPolyline([
+        { x: -frontLegTopX, y: seatBotY },
+        { x: frontLegTopX, y: seatBotY },
+        { x: frontLegTopX, y: apronBotY },
+        { x: -frontLegTopX, y: apronBotY }
+      ], 'GEOMETRY');
+
+      // Curved Oval Backrest
+      const brPts = [];
+      for (let i = 0; i < 48; i++) {
+        const t = (i / 48) * Math.PI * 2;
+        const cosT = Math.cos(t);
+        const sinT = Math.sin(t);
+        const rx = halfW * Math.sign(cosT) * Math.pow(Math.abs(cosT), 0.78);
+        const ry = (p.BH / 2) * Math.sign(sinT) * Math.pow(Math.abs(sinT), 0.88);
+        const archOffset = (1 - Math.pow(rx / halfW, 2)) * 8;
+        brPts.push({ x: rx, y: backrestBotY + p.BH / 2 + ry + archOffset });
+      }
+      dxfPolyline(brPts, 'GEOMETRY');
+
+      // Front Seat Cushion
+      const cHalfW = halfW - 4;
+      const cPts = [];
+      for (let i = 0; i <= 24; i++) {
+        const u = -1 + (2 * i) / 24;
+        cPts.push({ x: u * cHalfW, y: seatTopY - Math.pow(Math.abs(u), 4) * (p.CT * 0.32) + (1 - u * u) * 2.4 });
+      }
+      for (let i = 24; i >= 0; i--) {
+        const u = -1 + (2 * i) / 24;
+        cPts.push({ x: u * (cHalfW - 2), y: seatBotY + Math.pow(Math.abs(u), 5) * 4 });
+      }
+      dxfPolyline(cPts, 'CUSHION');
+
+      // Front Dimensions in DXF
+      dxfLine(-halfW, 0, -halfW, -65, 'DIMENSIONS');
+      dxfLine(halfW, 0, halfW, -65, 'DIMENSIONS');
+      dxfLine(-halfW, -55, halfW, -55, 'DIMENSIONS');
+      dxfText(-30, -48, 12, `W = ${p.W} mm`, 'DIMENSIONS');
+
+      dxfLine(-halfW, 0, -halfW - 85, 0, 'DIMENSIONS');
+      dxfLine(-halfW, p.H, -halfW - 85, p.H, 'DIMENSIONS');
+      dxfLine(-halfW - 75, 0, -halfW - 75, p.H, 'DIMENSIONS');
+      dxfText(-halfW - 145, p.H / 2, 12, `H = ${p.H}`, 'DIMENSIONS');
+
+      // --- 2. SIDE ELEVATION ENTITIES ---
+      const sideOriginX = halfW + 230;
+      const rakeRad = (p.RA * Math.PI) / 180;
+      dxfText(sideOriginX, -120, 14, `VIEW B: SIDE ELEVATION (D${p.D} MM | RAKE ${p.RA} DEG)`, 'TEXT');
+      dxfLine(sideOriginX - 50, 0, sideOriginX + p.D + 50, 0, 'CENTERLINES');
+
+      // Rear Post & Leg
+      dxfPolyline([
+        { x: sideOriginX + backTopX + 8, y: backrestTopY - 12 },
+        { x: sideOriginX + backTopX + 8 + p.LD1 * 0.9, y: backrestTopY - 18 },
+        { x: sideOriginX + rearPostSeatX + p.LD1, y: seatBotY },
+        { x: sideOriginX + rearFootX + p.LD2, y: 0 },
+        { x: sideOriginX + rearFootX, y: 0 },
+        { x: sideOriginX + rearPostSeatX, y: seatBotY }
+      ], 'GEOMETRY');
+
+      // Side Backrest Section
+      const brBotBackX = sideOriginX + Math.tan(rakeRad) * p.BH;
+      dxfPolyline([
+        { x: sideOriginX + backTopX, y: backrestTopY },
+        { x: sideOriginX + backTopX + 26, y: backrestTopY - 4 },
+        { x: brBotBackX + 24, y: backrestBotY + 4 },
+        { x: brBotBackX, y: backrestBotY }
+      ], 'GEOMETRY');
+
+      // Side Apron & Front Leg
+      const apronRearX = sideOriginX + rearPostSeatX + p.LD1 * 0.6;
+      const apronFrontX = sideOriginX + frontLegTopSideX + p.LD1 * 0.5;
+      dxfPolyline([
+        { x: apronRearX, y: seatBotY },
+        { x: apronFrontX, y: seatBotY },
+        { x: apronFrontX, y: apronBotY },
+        { x: apronRearX, y: apronBotY }
+      ], 'GEOMETRY');
+
+      dxfPolyline([
+        { x: sideOriginX + frontLegTopSideX, y: seatBotY },
+        { x: sideOriginX + frontLegTopSideX + p.LD1, y: seatBotY },
+        { x: sideOriginX + frontLegBotSideX + p.LD2, y: 0 },
+        { x: sideOriginX + frontLegBotSideX, y: 0 }
+      ], 'GEOMETRY');
+
+      // Side Cushion
+      const cRearX = sideOriginX + rearPostSeatX + 4;
+      const cFrontX = sideOriginX + frontSeatEdgeX;
+      dxfPolyline([
+        { x: cRearX, y: seatTopY - 4 },
+        { x: (cRearX + cFrontX) / 2, y: seatTopY + 3 },
+        { x: cFrontX, y: seatTopY - 5 },
+        { x: cFrontX - 3, y: seatBotY + 3 },
+        { x: cRearX + 2, y: seatBotY + 2 }
+      ], 'CUSHION');
+
+      // --- 3. TOP PLAN VIEW ENTITIES ---
+      const planCenterY = -230 - p.D / 2;
+      const topY = planCenterY + p.D / 2;
+      const botY = planCenterY - p.D / 2;
+      dxfText(-halfW, botY - 75, 14, `VIEW C: TOP PLAN VIEW (1:1 MM)`, 'TEXT');
+
+      // 4 Leg Footprint Circles
+      dxfCircle(-frontLegBotX, botY + 26, p.LD2 / 2, 'GEOMETRY');
+      dxfCircle(frontLegBotX, botY + 26, p.LD2 / 2, 'GEOMETRY');
+      dxfCircle(-rearLegBotX, topY - 44, p.LD2 / 2, 'GEOMETRY');
+      dxfCircle(rearLegBotX, topY - 44, p.LD2 / 2, 'GEOMETRY');
+
+      // Top Seat Cushion Contour
+      const seatRearHalfW = halfW - 22;
+      const seatFrontHalfW = halfW - 4;
+      const seatRearY = topY - 36;
+      const seatFrontY = botY;
+      dxfPolyline([
+        { x: -seatRearHalfW + 18, y: seatRearY },
+        { x: 0, y: seatRearY + 6 },
+        { x: seatRearHalfW - 18, y: seatRearY },
+        { x: seatRearHalfW, y: seatRearY - 22 },
+        { x: seatFrontHalfW, y: seatFrontY + 26 },
+        { x: seatFrontHalfW - 22, y: seatFrontY + 4 },
+        { x: 0, y: seatFrontY },
+        { x: -seatFrontHalfW + 22, y: seatFrontY + 4 },
+        { x: -seatFrontHalfW, y: seatFrontY + 26 },
+        { x: -seatRearHalfW, y: seatRearY - 22 }
+      ], 'CUSHION');
+
+      // Curved Backrest Plan Crescent
+      const planBrPts = [];
+      for (let i = 0; i <= 28; i++) {
+        const u = -1 + (2 * i) / 28;
+        planBrPts.push({ x: u * halfW, y: topY - Math.pow(u, 2) * backrestArcDepth });
+      }
+      for (let i = 28; i >= 0; i--) {
+        const u = -1 + (2 * i) / 28;
+        planBrPts.push({ x: u * (halfW - 6), y: topY - 22 - Math.pow(u, 2) * (backrestArcDepth - 8) });
+      }
+      dxfPolyline(planBrPts, 'GEOMETRY');
+
+      add(0, 'ENDSEC');
+      add(0, 'EOF');
+
+      return lines.join('\n');
+    }
+
+    function downloadDXF() {
+      try {
+        const dxfString = generateDXFContent();
+        const blob = new Blob([dxfString], { type: 'application/dxf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const p = state.params;
+        a.href = url;
+        a.download = `Scandi_Oak_Chair_W${p.W}_D${p.D}_H${p.H}_1to1mm.dxf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`Exported DXF (W${p.W} × D${p.D} × H${p.H} mm) at 1:1 scale!`);
+      } catch (err) {
+        console.error('DXF Export failed:', err);
+        showToast('Error generating DXF file.');
+      }
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3400);
+    }
+
+    // 13. INTERACTIVE VIEWPORT PAN, ZOOM & DIRECT DIMENSION CLICK-TO-EDIT
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      // Check if user clicked directly on a dimension badge
+      const hit = state.dimHitboxes.find(b => sx >= b.x && sx <= b.x + b.w && sy >= b.y && sy <= b.y + b.h);
+      if (hit) {
+        openInlineDimensionEditor(hit.paramKey, sx, sy);
+        return;
+      }
+
+      inlineDimEditor.classList.add('hidden');
+      state.isDragging = true;
+      state.dragStart = { x: e.clientX - state.camera.offsetX, y: e.clientY - state.camera.offsetY };
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      // Update live world coordinates
+      const worldPos = s2w(sx, sy);
+      cursorXEl.textContent = worldPos.x.toFixed(1);
+      cursorYEl.textContent = worldPos.y.toFixed(1);
+
+      if (state.isDragging) {
+        state.camera.offsetX = e.clientX - state.dragStart.x;
+        state.camera.offsetY = e.clientY - state.dragStart.y;
+        render();
+        return;
+      }
+
+      // Hover detection over dimension labels on canvas
+      const hit = state.dimHitboxes.find(b => sx >= b.x && sx <= b.x + b.w && sy >= b.y && sy <= b.y + b.h);
+      if (hit) {
+        canvas.style.cursor = 'pointer';
+        if (state.activeParamKey !== hit.paramKey) {
+          state.activeParamKey = hit.paramKey;
+          render();
+        }
+      } else {
+        canvas.style.cursor = 'grab';
+        if (state.activeParamKey && !document.activeElement?.id?.startsWith('num_')) {
+          state.activeParamKey = null;
+          render();
+        }
+      }
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      state.isDragging = false;
+      canvas.releasePointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+      const newScale = Math.max(0.18, Math.min(4.0, state.camera.scale * zoomFactor));
+
+      // Zoom towards cursor position
+      state.camera.offsetX = mouseX - ((mouseX - state.camera.offsetX) / state.camera.scale) * newScale;
+      state.camera.offsetY = mouseY - ((mouseY - state.camera.offsetY) / state.camera.scale) * newScale;
+      state.camera.scale = newScale;
+
+      updateZoomDisplay();
+      render();
+    }, { passive: false });
+
+    function openInlineDimensionEditor(key, sx, sy) {
+      const def = PARAM_DEFS.find(d => d.key === key);
+      if (!def) return;
+      inlineEditingKey = key;
+      inlineDimTitle.textContent = `${def.label} (${def.code})`;
+      inlineDimInput.min = def.min;
+      inlineDimInput.max = def.max;
+      inlineDimInput.step = def.step;
+      inlineDimInput.value = state.params[key];
+      inlineDimUnit.textContent = def.unit;
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const left = Math.min(rect.width - 255, Math.max(12, sx - 110));
+      const top = Math.min(rect.height - 120, Math.max(12, sy + 14));
+      inlineDimEditor.style.left = `${left}px`;
+      inlineDimEditor.style.top = `${top}px`;
+      inlineDimEditor.classList.remove('hidden');
+      inlineDimInput.focus();
+      inlineDimInput.select();
+    }
+
+    function commitInlineEdit() {
+      if (!inlineEditingKey) return;
+      const def = PARAM_DEFS.find(d => d.key === inlineEditingKey);
+      let val = parseFloat(inlineDimInput.value);
+      if (!isNaN(val) && def) {
+        val = Math.max(def.min, Math.min(def.max, val));
+        state.params[inlineEditingKey] = val;
+        updateControlDOM(inlineEditingKey, val);
+        updateSummaryStats();
+        render();
+      }
+      inlineDimEditor.classList.add('hidden');
+      inlineEditingKey = null;
+    }
+
+    document.getElementById('applyInlineDim').addEventListener('click', commitInlineEdit);
+    document.getElementById('closeInlineEditor').addEventListener('click', () => {
+      inlineDimEditor.classList.add('hidden');
+      inlineEditingKey = null;
+    });
+    inlineDimInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') commitInlineEdit();
+      if (e.key === 'Escape') {
+        inlineDimEditor.classList.add('hidden');
+        inlineEditingKey = null;
+      }
+    });
+
+    // 14. TOOLBAR & SIDEBAR BUTTON EVENT LISTENERS
+    document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+      sidebar.classList.toggle('hidden');
+      setTimeout(resizeCanvas, 50);
+    });
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        state.renderMode = mode;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          if (b.dataset.mode === mode) {
+            b.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition bg-sky-500/20 text-sky-300 border border-sky-400/40 shadow-sm';
+          } else {
+            b.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-white border border-transparent';
+          }
+        });
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state.params = { ...DEFAULT_PARAMS };
+      state.woodColor = 'light-brown';
+      state.cushionColor = 'grey';
+      syncColorUI();
+      PARAM_DEFS.forEach(def => updateControlDOM(def.key, state.params[def.key]));
+      updateSummaryStats();
+      fitToScreen();
+      showToast('Reset to W450 × D466 × H800 mm (Light Brown / Grey)');
+    });
+
+    document.getElementById('fitScreenBtn').addEventListener('click', fitToScreen);
+    document.getElementById('resetViewBtn').addEventListener('click', fitToScreen);
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      state.camera.scale = Math.min(4.0, state.camera.scale * 1.2);
+      updateZoomDisplay();
+      render();
+    });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      state.camera.scale = Math.max(0.18, state.camera.scale / 1.2);
+      updateZoomDisplay();
+      render();
+    });
+
+    // Layer checkboxes
+    document.getElementById('layerDimensions').addEventListener('change', (e) => {
+      state.layers.dimensions = e.target.checked;
+      render();
+    });
+    document.getElementById('layerCenterlines').addEventListener('change', (e) => {
+      state.layers.centerlines = e.target.checked;
+      render();
+    });
+    document.getElementById('layerWoodGrain').addEventListener('change', (e) => {
+      state.layers.woodGrain = e.target.checked;
+      render();
+    });
+    document.getElementById('layerGrid').addEventListener('change', (e) => {
+      state.layers.grid = e.target.checked;
+      render();
+    });
+
+    // DXF Export Button
+    document.getElementById('exportDxfBtn').addEventListener('click', downloadDXF);
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.key.toLowerCase() === 'f') fitToScreen();
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // 15. BOOT APPLICATION ON WINDOW LOAD
+    window.onload = function () {
+      buildColorSelectors();
+      buildParamControls();
+      updateSummaryStats();
+      resizeCanvas();
+      fitToScreen();
+    };
+  </script>
+</body>
+</html>
